@@ -1,1 +1,494 @@
 
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SKD 2026 — Belajar & Try Out</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,-apple-system,sans-serif;background:#F8FAFC;color:#0F172A;padding-bottom:70px}
+  header{background:#1E3A5F;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center}
+  header h1{font-size:16px;font-weight:700}
+  .container{max-width:720px;margin:0 auto;padding:16px}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:#fff;border-radius:14px;padding:14px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .stat .num{font-size:24px;font-weight:800;color:#1E3A5F}
+  .stat .lbl{font-size:11px;color:#64748B;margin-top:4px}
+  button{cursor:pointer;font-family:inherit}
+  .btn{background:#1E3A5F;color:#fff;border:none;border-radius:10px;padding:12px 16px;font-size:14px;font-weight:600;width:100%}
+  .btn:active{opacity:.8}
+  .btn-emerald{background:#10B981}
+  .btn-outline{background:#fff;color:#1E3A5F;border:1.5px solid #1E3A5F}
+  .btn-sm{padding:8px 12px;font-size:13px;width:auto}
+  .opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid #E2E8F0;border-radius:10px;padding:12px;margin-bottom:8px;font-size:14px;line-height:1.4}
+  .opt.selected{border-color:#1E3A5F;background:#EFF6FF}
+  .opt.correct{border-color:#10B981;background:#ECFDF5}
+  .opt.wrong{border-color:#EF4444;background:#FEF2F2}
+  .feedback{border-radius:10px;padding:12px;margin-top:10px;font-size:13px;line-height:1.5}
+  .feedback.ok{background:#ECFDF5;border-left:4px solid #10B981}
+  .feedback.bad{background:#FEF2F2;border-left:4px solid #EF4444}
+  .nav-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .nav-btn{aspect-ratio:1;border-radius:8px;border:none;font-size:12px;font-weight:600;background:#E2E8F0;color:#334155}
+  .nav-btn.answered{background:#10B981;color:#fff}
+  .nav-btn.flagged{background:#F59E0B;color:#fff}
+  .nav-btn.current{outline:3px solid #1E3A5F}
+  .timer{background:#1E3A5F;color:#fff;padding:10px 14px;border-radius:10px;font-weight:700;font-size:15px;text-align:center;position:sticky;top:50px;z-index:40}
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #E2E8F0;display:flex;z-index:60}
+  .bottom-nav button{flex:1;background:none;border:none;padding:10px 0;font-size:10px;color:#64748B;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .bottom-nav button.active{color:#1E3A5F;font-weight:700}
+  .bottom-nav svg{width:20px;height:20px}
+  select,input,textarea{width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:8px;font-size:14px;font-family:inherit;margin-bottom:10px;background:#fff}
+  label{font-size:12px;font-weight:600;color:#475569;display:block;margin-bottom:4px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700}
+  .badge-twk{background:#DBEAFE;color:#1E40AF}
+  .badge-tiu{background:#D1FAE5;color:#065F46}
+  .badge-tkp{background:#FEF3C7;color:#92400E}
+  .materi-content h1{font-size:20px;margin:12px 0}
+  .materi-content h2{font-size:17px;margin:14px 0 8px}
+  .materi-content p{margin-bottom:10px;line-height:1.6;font-size:14px}
+  .materi-content ul{padding-left:20px;margin-bottom:10px}
+  .materi-content li{margin-bottom:4px;font-size:14px}
+  .materi-content code{background:#F1F5F9;padding:2px 5px;border-radius:4px;font-size:13px}
+  .small{font-size:12px;color:#64748B}
+  .flex-between{display:flex;justify-content:space-between;align-items:center}
+  .mt10{margin-top:10px}.mb10{margin-bottom:10px}
+  h2.sec{font-size:16px;font-weight:700;margin-bottom:10px;color:#1E3A5F}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 SKD 2026</h1>
+  <span id="headerInfo" class="small" style="color:#CBD5E1"></span>
+</header>
+
+<div id="app"></div>
+
+<nav class="bottom-nav" id="bottomNav"></nav>
+
+<script>
+// ========== KONFIGURASI ==========
+const SUPABASE_URL = 'https://zuxhomfuzkgpajxejjqu.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_0EYqwizLoZYmogm4WSCxFg_CaxQF0jY';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const PASSING = { TWK: 65, TIU: 80, TKP: 166, TOTAL: 311 };
+const DURASI_TRYOUT = 100 * 60; // 100 menit
+
+// ========== STATE ==========
+let state = {
+  view: 'home',
+  materials: [],
+  questions: [],
+  results: [],
+  currentMateri: null,
+  // latihan
+  latihanList: [], latihanIdx: 0, latihanSelected: null, latihanFeedback: false, latihanAnswers: [],
+  // tryout
+  tryoutActive: false, tryoutQuestions: [], tryoutIdx: 0,
+  tryoutAnswers: {}, tryoutFlags: {}, tryoutTimer: null, tryoutSeconds: DURASI_TRYOUT,
+  tryoutCategory: 'all',
+};
+
+// ========== NAV ==========
+const NAV = [
+  { id:'home', label:'Home', icon:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
+  { id:'materi', label:'Materi', icon:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
+  { id:'latihan', label:'Latihan', icon:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>' },
+  { id:'tryout', label:'Try Out', icon:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>' },
+  { id:'portofolio', label:'Porto', icon:'<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>' },
+];
+
+function renderNav() {
+  const nav = document.getElementById('bottomNav');
+  nav.innerHTML = NAV.map(n => `
+    <button onclick="go('${n.id}')" class="${state.view===n.id?'active':''}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${n.icon}</svg>
+      ${n.label}
+    </button>`).join('');
+}
+
+function go(view) {
+  if (state.tryoutActive && view !== 'tryout') {
+    if (!confirm('Try out sedang berjalan. Yakin keluar? Jawaban akan hilang.')) return;
+    stopTimer();
+    state.tryoutActive = false;
+  }
+  state.view = view;
+  render();
+}
+
+// ========== HELPERS ==========
+const app = () => document.getElementById('app');
+
+async function fetchMaterials() {
+  const { data } = await sb.from('materials').select('*').order('order_index');
+  state.materials = data || [];
+}
+async function fetchQuestions() {
+  const { data } = await sb.from('questions').select('*');
+  state.questions = data || [];
+}
+async function fetchResults() {
+  const { data } = await sb.from('tryout_results').select('*').order('finished_at',{ascending:false});
+  state.results = data || [];
+}
+
+function fmtTime(s) {
+  const m = Math.floor(s/60), sec = s%60;
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function shuffle(a){ return [...a].sort(()=>Math.random()-0.5); }
+
+// ========== VIEW: HOME ==========
+async function renderHome() {
+  await Promise.all([fetchMaterials(), fetchQuestions(), fetchResults()]);
+  const totalMateri = state.materials.length;
+  const totalSoal = state.results.reduce((s,r)=>s+(r.answers?.length||0),0);
+  const tryouts = state.results.filter(r=>r.type==='tryout');
+  const avgSkor = tryouts.length ? Math.round(tryouts.reduce((s,r)=>s+r.total_score,0)/tryouts.length) : 0;
+  const allAns = state.results.flatMap(r=>r.answers||[]);
+  const akurasi = allAns.length ? Math.round(allAns.filter(a=>a.correct).length/allAns.length*100) : 0;
+
+  document.getElementById('headerInfo').textContent = new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'short'});
+
+  app().innerHTML = `
+    <div class="container">
+      <h2 class="sec">Ringkasan Belajar</h2>
+      <div class="grid">
+        <div class="stat"><div class="num">${totalMateri}</div><div class="lbl">Materi Tersedia</div></div>
+        <div class="stat"><div class="num">${totalSoal}</div><div class="lbl">Soal Dikerjakan</div></div>
+        <div class="stat"><div class="num">${avgSkor}</div><div class="lbl">Rata-rata Try Out</div></div>
+        <div class="stat"><div class="num">${akurasi}%</div><div class="lbl">Akurasi Jawaban</div></div>
+      </div>
+
+      <div class="card mt10">
+        <h2 class="sec">Aksi Cepat</h2>
+        <button class="btn mb10" onclick="go('latihan')">📝 Latihan Soal Harian</button>
+        <button class="btn btn-emerald mb10" onclick="go('tryout')">⏱️ Try Out Mingguan (110 soal)</button>
+        <button class="btn btn-outline" onclick="go('materi')">📖 Baca Materi</button>
+      </div>
+
+      <div class="card">
+        <h2 class="sec">Ketentuan SKD 2026</h2>
+        <table style="width:100%;font-size:13px;border-collapse:collapse">
+          <tr style="background:#F1F5F9"><th style="padding:8px;text-align:left">Subtes</th><th style="padding:8px">Soal</th><th style="padding:8px">Passing</th></tr>
+          <tr><td style="padding:8px">TWK</td><td style="padding:8px;text-align:center">30</td><td style="padding:8px;text-align:center">65</td></tr>
+          <tr><td style="padding:8px">TIU</td><td style="padding:8px;text-align:center">35</td><td style="padding:8px;text-align:center">80</td></tr>
+          <tr><td style="padding:8px">TKP</td><td style="padding:8px;text-align:center">45</td><td style="padding:8px;text-align:center">166*</td></tr>
+          <tr style="font-weight:700"><td style="padding:8px">Total</td><td style="padding:8px;text-align:center">110</td><td style="padding:8px;text-align:center">311</td></tr>
+        </table>
+        <p class="small mt10">*TKP akumulatif dengan TWK+TIU. Skor maks 550, durasi 100 menit.</p>
+      </div>
+    </div>`;
+}
+
+// ========== VIEW: MATERI ==========
+async function renderMateriList() {
+  await fetchMaterials();
+  const byCat = {TWK:[],TIU:[],TKP:[]};
+  state.materials.forEach(m=>byCat[m.category]?.push(m));
+
+  app().innerHTML = `<div class="container">
+    <h2 class="sec">Materi Belajar</h2>
+    ${['TWK','TIU','TKP'].map(cat=>`
+      <div class="card">
+        <span class="badge badge-${cat.toLowerCase()}">${cat}</span>
+        <div class="mt10">
+          ${byCat[cat].length ? byCat[cat].map(m=>`
+            <div class="flex-between" style="padding:10px 0;border-bottom:1px solid #F1F5F9">
+              <div>
+                <div style="font-weight:600;font-size:14px">${m.title}</div>
+                <div class="small">${m.subcategory}</div>
+              </div>
+              <button class="btn btn-sm btn-outline" onclick="openMateri('${m.slug}')">Baca</button>
+            </div>`).join('') : '<p class="small">Belum ada materi.</p>'}
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+async function openMateri(slug) {
+  const m = state.materials.find(x=>x.slug===slug);
+  if (!m) return;
+  state.currentMateri = m;
+  app().innerHTML = `<div class="container">
+    <button class="btn btn-sm btn-outline mb10" onclick="go('materi')">← Kembali</button>
+    <div class="card">
+      <span class="badge badge-${m.category.toLowerCase()}">${m.category}</span>
+      <h1 style="font-size:20px;margin:10px 0">${m.title}</h1>
+      <div class="materi-content">${marked.parse(m.content)}</div>
+    </div>
+    <button class="btn btn-emerald" onclick="tandaiSelesai('${m.id}')">✓ Tandai Selesai</button>
+  </div>`;
+}
+
+async function tandaiSelesai(materialId) {
+  await sb.from('user_progress').insert({ material_id: materialId, completed: true, completed_at: new Date().toISOString() });
+  alert('Materi ditandai selesai! ✓');
+  go('materi');
+}
+
+// ========== VIEW: LATIHAN ==========
+async function renderLatihanPick() {
+  await fetchQuestions();
+  const cats = [...new Set(state.questions.map(q=>q.subcategory))];
+  app().innerHTML = `<div class="container">
+    <h2 class="sec">Pilih Topik Latihan</h2>
+    <div class="card">
+      ${cats.length ? cats.map(c=>{
+        const count = state.questions.filter(q=>q.subcategory===c).length;
+        return `<div class="flex-between" style="padding:10px 0;border-bottom:1px solid #F1F5F9">
+          <div><div style="font-weight:600;font-size:14px">${c.replace(/_/g,' ')}</div><div class="small">${count} soal</div></div>
+          <button class="btn btn-sm" onclick="startLatihan('${c}')">Mulai</button>
+        </div>`;}).join('') : '<p class="small">Belum ada soal. Tambah lewat menu Admin.</p>'}
+    </div>
+  </div>`;
+}
+
+function startLatihan(subcat) {
+  state.latihanList = state.questions.filter(q=>q.subcategory===subcat);
+  state.latihanIdx = 0; state.latihanSelected = null; state.latihanFeedback = false; state.latihanAnswers = [];
+  renderLatihanSoal();
+}
+
+function renderLatihanSoal() {
+  const q = state.latihanList[state.latihanIdx];
+  if (!q) return renderLatihanDone();
+  const opts = q.options || [];
+  app().innerHTML = `<div class="container">
+    <div class="flex-between mb10">
+      <span class="small">Soal ${state.latihanIdx+1} / ${state.latihanList.length}</span>
+      <span class="badge badge-${q.category.toLowerCase()}">${q.category}</span>
+    </div>
+    <div class="card">
+      <p style="font-size:14px;line-height:1.6;margin-bottom:14px">${q.question_text}</p>
+      ${opts.map(o=>{
+        let cls = 'opt';
+        if (state.latihanFeedback) {
+          if (o.label === q.correct_answer) cls += ' correct';
+          else if (o.label === state.latihanSelected) cls += ' wrong';
+        } else if (o.label === state.latihanSelected) cls += ' selected';
+        return `<button class="${cls}" onclick="pilihLatihan('${o.label}')">${o.label}. ${o.text}</button>`;
+      }).join('')}
+      ${state.latihanFeedback ? `
+        <div class="feedback ${state.latihanSelected === q.correct_answer ? 'ok':'bad'}">
+          <strong>${state.latihanSelected === q.correct_answer ? '✓ Jawaban Benar' : '✗ Jawaban Salah — Kunci: '+q.correct_answer}</strong>
+          <p style="margin-top:6px">${q.explanation}</p>
+        </div>
+        <button class="btn mt10" onclick="nextLatihan()">Soal Berikutnya →</button>
+      ` : ''}
+    </div>
+  </div>`;
+}
+
+function pilihLatihan(label) {
+  if (state.latihanFeedback) return;
+  const q = state.latihanList[state.latihanIdx];
+  state.latihanSelected = label;
+  state.latihanFeedback = true;
+  const correct = q.category === 'TKP' ? false : label === q.correct_answer;
+  const score = q.category === 'TKP' ? (q.options.find(o=>o.label===label)?.score || 0) : (correct ? 5 : 0);
+  state.latihanAnswers.push({ question_id: q.id, selected: label, correct, score, category: q.category });
+  renderLatihanSoal();
+}
+
+function nextLatihan() {
+  state.latihanIdx++;
+  state.latihanSelected = null;
+  state.latihanFeedback = false;
+  if (state.latihanIdx >= state.latihanList.length) return renderLatihanDone();
+  renderLatihanSoal();
+}
+
+async function renderLatihanDone() {
+  const total = state.latihanAnswers.length;
+  const benar = state.latihanAnswers.filter(a=>a.correct).length;
+  const skor = state.latihanAnswers.reduce((s,a)=>s+a.score,0);
+  await sb.from('tryout_results').insert({
+    type:'latihan', answers: state.latihanAnswers,
+    total_score: skor, max_score: total*5,
+    started_at: new Date().toISOString(), finished_at: new Date().toISOString()
+  });
+  app().innerHTML = `<div class="container">
+    <div class="card" style="text-align:center">
+      <div style="font-size:40px">🎉</div>
+      <h2 style="margin:10px 0">Latihan Selesai</h2>
+      <p style="font-size:14px;color:#475569">Skor: <strong>${skor}</strong> / ${total*5}</p>
+      <p class="small">Benar: ${benar} dari ${total} soal</p>
+      <div class="mt10">
+        <button class="btn mb10" onclick="go('latihan')">Latihan Lagi</button>
+        <button class="btn btn-outline" onclick="go('home')">Ke Dashboard</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ========== VIEW: TRY OUT ==========
+async function renderTryoutIntro() {
+  await fetchQuestions();
+  const twk = state.questions.filter(q=>q.category==='TWK').length;
+  const tiu = state.questions.filter(q=>q.category==='TIU').length;
+  const tkp = state.questions.filter(q=>q.category==='TKP').length;
+  app().innerHTML = `<div class="container">
+    <h2 class="sec">Try Out SKD 2026</h2>
+    <div class="card">
+      <p style="font-size:14px;line-height:1.6">Simulasi ujian dengan durasi <strong>100 menit</strong>. Pastikan Anda siap sebelum memulai.</p>
+      <div class="mt10" style="font-size:13px;color:#475569">
+        <p>• TWK: ${twk} soal (passing 65)</p>
+        <p>• TIU: ${tiu} soal (passing 80)</p>
+        <p>• TKP: ${tkp} soal (bobot 1–5)</p>
+      </div>
+      ${state.questions.length < 1 ? '<p class="small" style="color:#EF4444;margin-top:10px">Belum ada soal di database. Tambah lewat menu Admin.</p>' : ''}
+    </div>
+    <button class="btn btn-emerald" onclick="startTryout()">▶ Mulai Try Out</button>
+  </div>`;
+}
+
+function startTryout() {
+  state.tryoutQuestions = shuffle(state.questions);
+  state.tryoutIdx = 0;
+  state.tryoutAnswers = {};
+  state.tryoutFlags = {};
+  state.tryoutSeconds = DURASI_TRYOUT;
+  state.tryoutActive = true;
+  startTimer();
+  renderTryoutSoal();
+}
+
+function startTimer() {
+  if (state.tryoutTimer) clearInterval(state.tryoutTimer);
+  state.tryoutTimer = setInterval(()=>{
+    state.tryoutSeconds--;
+    const el = document.getElementById('timerEl');
+    if (el) el.textContent = '⏱ ' + fmtTime(state.tryoutSeconds);
+    if (state.tryoutSeconds <= 0) { stopTimer(); finishTryout(true); }
+  }, 1000);
+}
+function stopTimer(){ if(state.tryoutTimer){clearInterval(state.tryoutTimer);state.tryoutTimer=null;} }
+
+function renderTryoutSoal() {
+  const q = state.tryoutQuestions[state.tryoutIdx];
+  if (!q) return;
+  const selected = state.tryoutAnswers[q.id];
+  const flagged = state.tryoutFlags[q.id];
+  const opts = q.options || [];
+  app().innerHTML = `
+    <div class="timer" id="timerEl">⏱ ${fmtTime(state.tryoutSeconds)}</div>
+    <div class="container">
+      <div class="flex-between mb10">
+        <span class="small">Soal ${state.tryoutIdx+1} / ${state.tryoutQuestions.length}</span>
+        <span class="badge badge-${q.category.toLowerCase()}">${q.category}</span>
+      </div>
+      <div class="card">
+        <p style="font-size:14px;line-height:1.6;margin-bottom:14px">${q.question_text}</p>
+        ${opts.map(o=>`
+          <button class="opt ${selected===o.label?'selected':''}" onclick="pilihTryout('${o.label}')">${o.label}. ${o.text}</button>
+        `).join('')}
+        <div class="flex-between mt10">
+          <button class="btn btn-sm btn-outline" onclick="toggleFlag()">${flagged?'🚩 Hapus Ragu':'🚩 Ragu-ragu'}</button>
+          <button class="btn btn-sm btn-outline" onclick="finishTryout(false)">Selesai Ujian</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec">Navigasi Soal</h2>
+        <div class="nav-grid">
+          ${state.tryoutQuestions.map((qq,i)=>{
+            const ans = state.tryoutAnswers[qq.id];
+            const flg = state.tryoutFlags[qq.id];
+            let cls = 'nav-btn';
+            if (flg) cls += ' flagged';
+            else if (ans) cls += ' answered';
+            if (i === state.tryoutIdx) cls += ' current';
+            return `<button class="${cls}" onclick="jumpTryout(${i})">${i+1}</button>`;
+          }).join('')}
+        </div>
+        <div class="flex-between mt10">
+          <button class="btn btn-sm btn-outline" onclick="prevTryout()" ${state.tryoutIdx===0?'disabled':''}>← Sebelumnya</button>
+          <button class="btn btn-sm" onclick="nextTryout()">Berikutnya →</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function pilihTryout(label) {
+  const q = state.tryoutQuestions[state.tryoutIdx];
+  state.tryoutAnswers[q.id] = label;
+  renderTryoutSoal();
+}
+function toggleFlag() {
+  const q = state.tryoutQuestions[state.tryoutIdx];
+  state.tryoutFlags[q.id] = !state.tryoutFlags[q.id];
+  renderTryoutSoal();
+}
+function jumpTryout(i) { state.tryoutIdx = i; renderTryoutSoal(); }
+function prevTryout() { if(state.tryoutIdx>0){state.tryoutIdx--;renderTryoutSoal();} }
+function nextTryout() { if(state.tryoutIdx<state.tryoutQuestions.length-1){state.tryoutIdx++;renderTryoutSoal();} }
+
+async function finishTryout(auto) {
+  if (!auto && !confirm('Yakin ingin menyelesaikan ujian?')) return;
+  stopTimer();
+  state.tryoutActive = false;
+
+  const answers = state.tryoutQuestions.map(q=>{
+    const sel = state.tryoutAnswers[q.id] || null;
+    const correct = q.category === 'TKP' ? false : sel === q.correct_answer;
+    const score = q.category === 'TKP'
+      ? (q.options.find(o=>o.label===sel)?.score || 0)
+      : (correct ? 5 : 0);
+    return { question_id: q.id, selected: sel, correct, score, category: q.category };
+  });
+
+  const scoreTWK = answers.filter(a=>a.category==='TWK').reduce((s,a)=>s+a.score,0);
+  const scoreTIU = answers.filter(a=>a.category==='TIU').reduce((s,a)=>s+a.score,0);
+  const scoreTKP = answers.filter(a=>a.category==='TKP').reduce((s,a)=>s+a.score,0);
+  const total = scoreTWK + scoreTIU + scoreTKP;
+
+  const { data, error } = await sb.from('tryout_results').insert({
+    type:'tryout', answers,
+    score_twk: scoreTWK, score_tiu: scoreTIU, score_tkp: scoreTKP,
+    total_score: total, max_score: 550,
+    duration_seconds: DURASI_TRYOUT - state.tryoutSeconds,
+    started_at: new Date().toISOString(), finished_at: new Date().toISOString()
+  }).select().single();
+
+  if (error) { alert('Gagal simpan: ' + error.message); return; }
+  renderHasil(data);
+}
+
+function renderHasil(result) {
+  const passedTWK = result.score_twk >= PASSING.TWK;
+  const passedTIU = result.score_tiu >= PASSING.TIU;
+  const passedTotal = result.total_score >= PASSING.TOTAL;
+
+  app().innerHTML = `<div class="container">
+    <div class="card" style="text-align:center">
+      <div style="font-size:44px">${passedTWK && passedTIU && passedTotal ? '🏆' : '📊'}</div>
+      <h2 style="margin:8px 0">Hasil Try Out</h2>
+      <div style="font-size:32px;font-weight:800;color:#1E3A5F">${result.total_score}<span style="font-size:14px;color:#64748B"> / 550</span></div>
+      <p class="small">${passedTWK && passedTIU && passedTotal ? 'SELAMAT! Memenuhi passing grade.' : 'Belum memenuhi semua passing grade.'}</p>
+    </div>
+    <div class="card">
+      <table style="width:100%;font-size:13px;border-collapse:collapse">
+        <tr style="background:#F1F5F9"><th style="padding:8px;text-align:left">Subtes</th><th style="padding:8px">Skor</th><th style="padding:8px">Passing</th><th style="padding:8px">Status</th></tr>
+        <tr><td style="padding:8px">TWK</td><td style="padding:8px;text-align:center">${result.score_twk}</td><td style="padding:8px;text-align:center">${PASSING.TWK}</td><td style="padding:8px;text-align:center">${passedTWK?'✅':'❌'}</td></tr>
+        <tr><td style="padding:8px">TIU</td><td style="padding:8px;text-align:center">${result.score_tiu}</td><td style="padding:8px;text-align:center">${PASSING.TIU}</td><td style="padding:8px;text-align:center">${passedTIU?'✅':'❌'}</td></tr>
+        <tr><td style="padding:8px">TKP</td><td style="padding:8px;text-align:center">${result.score_tkp}</td><td style="padding:8px;text-align:center">${PASSING.TKP}*</td><td style="padding:8px;text-align:center">${passedTotal?'✅':'❌'}</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h2 class="sec">Rincian Pembahasan</h2>
+      ${result.answers.map((a,i)=>{
+        const q = state.tryoutQuestions.find(x=>x.id===a.question_id);
+        if (!q) return '';
+        return `<div style="padding:12px 0;border-bottom:1px solid #F1F5F9">
+          <div class="small mb10">Soal ${i+1} — ${a.selected ? (a.correct||a.score>=3?'Benar':'') : 'Tidak dijawab'}</div>
+          <p style="font-size:13px;font-weight:600;margin-bottom:6px">${q.question_text}</p>
+          <p class="small">Jawaban Anda: <strong>${a.selected||'-'}</strong> | Kunci: <strong>${q.correct
